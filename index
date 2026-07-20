@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Pakar Kualitas Tidur — ITPLN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-deep:#0b0f1c;
+  --bg-panel:#131b30;
+  --bg-panel-2:#182140;
+  --ink:#eae6da;
+  --ink-dim:#a8adc4;
+  --line:rgba(234,230,218,0.10);
+  --line-strong:rgba(234,230,218,0.20);
+  --primary:#8e97fd;
+  --primary-dim:rgba(142,151,253,0.15);
+  --baik:#7fd8c4;
+  --sedang:#e3b23c;
+  --buruk:#e2574c;
+  --baik-bg:rgba(127,216,196,0.12);
+  --sedang-bg:rgba(227,178,60,0.12);
+  --buruk-bg:rgba(226,87,76,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(142,151,253,0.14), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 10%, rgba(227,178,60,0.07), transparent 55%),
+    var(--bg-deep);
+  color:var(--ink);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+  line-height:1.55;
+}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px 100px;}
+.mono{font-family:'JetBrains Mono',monospace;}
+.serif{font-family:'Fraunces',serif;}
+
+/* ---------- Header ---------- */
+header{padding:52px 0 30px;}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12.5px;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--primary);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:18px;
+}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 10px var(--primary);}
+h1{
+  font-family:'Fraunces',serif;
+  font-weight:600;
+  font-size:clamp(30px,5vw,46px);
+  line-height:1.08;
+  letter-spacing:-0.01em;
+  max-width:13ch;
+}
+h1 em{font-style:italic;font-weight:400;color:var(--primary);}
+.lede{
+  margin-top:18px;
+  max-width:56ch;
+  color:var(--ink-dim);
+  font-size:15.5px;
+}
+.lede b{color:var(--ink);font-weight:600;}
+
+/* Hypnogram signature graphic */
+.hypnogram{width:100%;height:120px;margin-top:34px;overflow:visible;}
+.hypnogram path.trace{
+  fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  opacity:0.7;
+  stroke-dasharray:900;
+  stroke-dashoffset:900;
+  animation:draw 3.2s ease forwards;
+}
+@keyframes draw{to{stroke-dashoffset:0;}}
+.hypnogram .grid line{stroke:var(--line);stroke-width:1;}
+.hypnogram .stage-label{font-family:'JetBrains Mono',monospace;font-size:9.5px;fill:var(--ink-dim);letter-spacing:0.04em;}
+
+/* ---------- Progress ---------- */
+.progress-row{
+  display:flex;align-items:center;gap:14px;
+  margin:38px 0 20px;
+}
+.progress-track{flex:1;height:6px;border-radius:6px;background:var(--line);overflow:hidden;}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--primary),var(--baik));transition:width .4s ease;}
+.progress-count{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--ink-dim);white-space:nowrap;}
+
+/* ---------- Category tabs ---------- */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px;}
+.tab{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11.5px;
+  letter-spacing:0.03em;
+  padding:8px 13px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  color:var(--ink-dim);
+  cursor:pointer;
+  background:transparent;
+  transition:all .2s ease;
+  display:flex;align-items:center;gap:7px;
+}
+.tab .dot{width:6px;height:6px;border-radius:50%;background:var(--line-strong);}
+.tab.active{border-color:var(--primary);color:var(--ink);background:var(--primary-dim);}
+.tab.active .dot{background:var(--primary);}
+.tab.done .dot{background:var(--baik);}
+
+/* ---------- Question card ---------- */
+.card{
+  background:var(--bg-panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:30px;
+}
+.cat-title{font-family:'Fraunces',serif;font-size:20px;font-weight:600;margin-bottom:4px;}
+.cat-sub{color:var(--ink-dim);font-size:13.5px;margin-bottom:26px;}
+
+.question{
+  padding:20px 0;
+  border-top:1px solid var(--line);
+}
+.question:first-of-type{border-top:none;padding-top:0;}
+.q-text{font-size:15px;margin-bottom:14px;max-width:60ch;}
+.q-code{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--primary);margin-right:8px;}
+
+.likert{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.likert button{
+  font-family:'Inter',sans-serif;
+  font-size:11.5px;
+  color:var(--ink-dim);
+  background:var(--bg-panel-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:11px 4px 9px;
+  cursor:pointer;
+  text-align:center;
+  transition:all .15s ease;
+  line-height:1.3;
+}
+.likert button .num{display:block;font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600;color:var(--ink);margin-bottom:3px;}
+.likert button:hover{border-color:var(--primary);}
+.likert button.selected{
+  border-color:var(--primary);
+  background:var(--primary-dim);
+  color:var(--ink);
+}
+.likert button.selected .num{color:var(--primary);}
+
+@media(max-width:560px){
+  .likert{grid-template-columns:repeat(5,1fr);}
+  .likert button{padding:9px 2px 7px;}
+  .likert button span:not(.num){display:none;}
+}
+
+/* ---------- Nav buttons ---------- */
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:28px;gap:12px;}
+.btn{
+  font-family:'Inter',sans-serif;
+  font-weight:600;
+  font-size:14px;
+  padding:13px 24px;
+  border-radius:10px;
+  border:1px solid var(--line-strong);
+  background:transparent;
+  color:var(--ink);
+  cursor:pointer;
+  transition:all .18s ease;
+}
+.btn:hover{border-color:var(--primary);}
+.btn.primary{
+  background:var(--primary);
+  border-color:var(--primary);
+  color:#0b0f1c;
+}
+.btn.primary:hover{filter:brightness(1.08);}
+.btn:disabled{opacity:0.35;cursor:not-allowed;}
+.btn.ghost{border-color:transparent;color:var(--ink-dim);}
+.btn.ghost:hover{color:var(--ink);}
+
+.helper{font-size:12.5px;color:var(--ink-dim);text-align:center;margin-top:10px;}
+
+/* ---------- Result ---------- */
+#result{display:none;margin-top:8px;}
+.result-hero{
+  border-radius:16px;
+  padding:34px;
+  border:1px solid var(--line);
+  position:relative;
+  overflow:hidden;
+}
+.result-hero::before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 500px 260px at 90% -10%, var(--tint-bg,rgba(142,151,253,.18)), transparent 60%);
+  pointer-events:none;
+}
+.diag-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;letter-spacing:0.08em;
+  padding:6px 12px;border-radius:100px;
+  border:1px solid var(--tint,var(--primary));
+  color:var(--tint,var(--primary));
+  background:var(--tint-bg,var(--primary-dim));
+  margin-bottom:18px;
+}
+.diag-title{font-family:'Fraunces',serif;font-size:clamp(26px,4vw,36px);font-weight:600;margin-bottom:10px;}
+.diag-desc{color:var(--ink-dim);max-width:60ch;font-size:15px;margin-bottom:22px;}
+
+.stat-row{display:flex;gap:28px;flex-wrap:wrap;margin-top:6px;}
+.stat{min-width:120px;}
+.stat .label{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink-dim);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;}
+.stat .value{font-family:'Fraunces',serif;font-size:28px;font-weight:600;}
+.stat .value small{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink-dim);font-weight:400;}
+
+/* membership bars */
+.section-block{margin-top:26px;}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;}
+.section-head h3{font-family:'Fraunces',serif;font-size:17px;font-weight:600;}
+.section-head span{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);}
+
+.mem-bar{margin-bottom:14px;}
+.mem-bar .mem-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;}
+.mem-bar .mem-top .name{font-weight:600;}
+.mem-bar .mem-top .val{font-family:'JetBrains Mono',monospace;color:var(--ink-dim);}
+.mem-track{height:10px;border-radius:6px;background:var(--bg-panel-2);overflow:hidden;border:1px solid var(--line);}
+.mem-fill{height:100%;border-radius:6px;width:0%;transition:width .8s cubic-bezier(.2,.7,.3,1);}
+
+/* gejala chips */
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11.5px;
+  padding:7px 12px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  color:var(--ink-dim);
+  background:var(--bg-panel-2);
+}
+.chip.active{border-color:var(--buruk);color:var(--buruk);background:var(--buruk-bg);}
+
+/* working memory trace */
+.trace{
+  background:var(--bg-deep);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:18px 20px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12.5px;
+  color:var(--ink-dim);
+}
+.trace .row{display:flex;gap:14px;padding:7px 0;border-top:1px solid var(--line);}
+.trace .row:first-child{border-top:none;}
+.trace .tag{color:var(--primary);min-width:150px;flex-shrink:0;}
+.trace .val{color:var(--ink);}
+
+/* recommendation */
+.reco{
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--bg-panel-2);
+  padding:20px 22px;
+}
+.reco ul{margin:10px 0 0 0;padding-left:20px;}
+.reco li{margin-bottom:8px;font-size:14px;color:var(--ink-dim);}
+.reco li b{color:var(--ink);}
+
+.result-actions{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap;}
+
+footer{margin-top:70px;padding-top:24px;border-top:1px solid var(--line);color:var(--ink-dim);font-size:12px;font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Sistem Pakar &middot; ITPLN Kelompok 5</div>
+    <h1>Seberapa baik <em>tidurmu</em>, sebenarnya?</h1>
+    <p class="lede">Isi 20 pernyataan berikut sesuai kebiasaanmu sehari-hari. Sistem akan membaca gejala aktif (<b>G01–G04</b>), mencocokkannya ke basis aturan (<b>R1–R9</b>), lalu menjalankan mesin inferensi <b>Fuzzy Mamdani</b> — fuzzifikasi, agregasi maximum, dan defuzzifikasi centroid — untuk menghasilkan diagnosa kualitas tidurmu.</p>
+
+    <svg class="hypnogram" viewBox="0 0 860 120" preserveAspectRatio="none">
+      <g class="grid">
+        <line x1="0" y1="20" x2="860" y2="20"></line>
+        <line x1="0" y1="45" x2="860" y2="45"></line>
+        <line x1="0" y1="70" x2="860" y2="70"></line>
+        <line x1="0" y1="95" x2="860" y2="95"></line>
+      </g>
+      <text class="stage-label" x="0" y="16">TERJAGA</text>
+      <text class="stage-label" x="0" y="41">REM</text>
+      <text class="stage-label" x="0" y="66">N1 · N2</text>
+      <text class="stage-label" x="0" y="91">N3 DALAM</text>
+      <path class="trace" d="M60,20 L120,20 L120,45 L200,45 L200,70 L260,70 L260,95 L360,95 L360,70 L420,70 L420,45 L470,45 L470,20 L520,20 L520,45 L600,45 L600,95 L700,95 L700,70 L760,70 L760,45 L830,45"></path>
+    </svg>
+  </header>
+
+  <!-- QUIZ -->
+  <div id="quiz">
+    <div class="progress-row">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-count mono" id="progressCount">0 / 20 terjawab</div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="card">
+      <div class="cat-title" id="catTitle"></div>
+      <div class="cat-sub" id="catSub"></div>
+      <div id="questionList"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn ghost" id="prevBtn">← Kategori sebelumnya</button>
+      <button class="btn primary" id="nextBtn">Kategori berikutnya →</button>
+    </div>
+    <div class="helper" id="helperText"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result"></div>
+
+  <footer>
+    Sistem Pakar Diagnosa Kualitas Tidur &amp; Gangguan Pola Tidur Mahasiswa ITPLN — dibangun mengikuti basis pengetahuan &amp; mesin inferensi Fuzzy Mamdani pada laporan Kelompok 5. Bukan pengganti diagnosis medis profesional.
+  </footer>
+</div>
+
+<script>
+/* =========================================================
+   1. BASIS PENGETAHUAN — sesuai Tabel Gejala & Tabel Rule Inferensi
+   ========================================================= */
+const GEJALA_INFO = {
+  G01:"Tidur kurang dari 5 jam",
+  G02:"Sering mengantuk saat kuliah",
+  G03:"Sulit tidur",
+  G04:"Sering begadang"
+};
+
+// R1–R9 dari Tabel Rule Inferensi
+const RULES = [
+  {id:"R1", cond:["G01","G02","G04"], diag:"D03"},
+  {id:"R2", cond:["G01","G02","G03"], diag:"D03"},
+  {id:"R3", cond:["G01","G03","G04"], diag:"D03"},
+  {id:"R4", cond:["G02","G03","G04"], diag:"D03"},
+  {id:"R5", cond:["G01","G02"], diag:"D02"},
+  {id:"R6", cond:["G01","G03"], diag:"D02"},
+  {id:"R7", cond:["G02","G03"], diag:"D02"},
+  {id:"R8", cond:["G03","G04"], diag:"D02"},
+  {id:"R9", cond:[], diag:"D01"} // tidak ada gejala aktif
+];
+
+const DIAGNOSA = {
+  D01:{label:"Kualitas Tidur Baik", tint:"var(--baik)", tintBg:"var(--baik-bg)"},
+  D02:{label:"Kualitas Tidur Sedang", tint:"var(--sedang)", tintBg:"var(--sedang-bg)"},
+  D03:{label:"Kualitas Tidur Buruk", tint:"var(--buruk)", tintBg:"var(--buruk-bg)"}
+};
+
+// Fungsi keanggotaan segitiga (a,b,c) mengikuti rentang skor pada laporan:
+// Buruk 20–60, Sedang 50–80, Baik 70–100 (puncak = titik tengah rentang)
+const MF = {
+  Buruk:{a:20,b:40,c:60, key:"D03"},
+  Sedang:{a:50,b:65,c:80, key:"D02"},
+  Baik:{a:70,b:85,c:100, key:"D01"}
+};
+
+function triMF(x,a,b,c){
+  if(x<=a || x>=c) return 0;
+  if(x===b) return 1;
+  if(x<b) return (x-a)/(b-a);
+  return (c-x)/(c-b);
+}
+
+/* =========================================================
+   2. KUESIONER — 20 pernyataan, 4 kategori (mengikuti pembagian
+   kategori kuesioner pada laporan). Skala 1 (Tidak Pernah) – 5 (Selalu).
+   Karena pernyataan berbentuk gejala/masalah, skor kualitas tidur
+   per-item = (6 - jawaban) sehingga skor total tinggi = tidur baik,
+   sesuai Tabel Kategori Skor (40–60 Buruk, 61–80 Sedang, 81–100 Baik).
+   4 pernyataan bertindak sebagai penentu gejala aktif G01–G04.
+   ========================================================= */
+const CATEGORIES = [
+  {
+    key:"durasi", title:"Kualitas & Kuantitas Tidur",
+    sub:"Seberapa cukup dan nyenyak tidurmu setiap malam.",
+    questions:[
+      {id:"q1", gejala:"G01", text:"Saya tidur kurang dari 5 jam pada malam hari di masa perkuliahan."},
+      {id:"q2", gejala:null, text:"Saya terbangun beberapa kali di tengah malam dan sulit tidur kembali."},
+      {id:"q3", gejala:null, text:"Saya bangun tidur namun masih merasa lelah dan tidak segar."},
+      {id:"q4", gejala:null, text:"Jadwal tidur saya berubah-ubah dan tidak teratur setiap harinya."},
+      {id:"q5", gejala:null, text:"Saya merasa waktu tidur saya tidak cukup untuk memulihkan energi."}
+    ]
+  },
+  {
+    key:"insomnia", title:"Gejala Insomnia & Ritme Sirkadian",
+    sub:"Pola dan hambatan saat mencoba memulai atau mempertahankan tidur.",
+    questions:[
+      {id:"q6", gejala:"G03", text:"Saya membutuhkan waktu lebih dari 30 menit untuk bisa tertidur."},
+      {id:"q7", gejala:null, text:"Saya terbangun terlalu dini dan tidak bisa tidur lagi."},
+      {id:"q8", gejala:null, text:"Jam tidur saya bergeser jauh antara hari kuliah dan akhir pekan."},
+      {id:"q9", gejala:null, text:"Saya merasa gelisah atau pikiran terus aktif saat mencoba tidur."},
+      {id:"q10", gejala:null, text:"Saya sulit menjaga ritme tidur–bangun yang konsisten setiap minggu."}
+    ]
+  },
+  {
+    key:"faktor", title:"Faktor Penyebab Gangguan Tidur",
+    sub:"Kebiasaan dan pemicu yang memengaruhi waktu serta kualitas tidur.",
+    questions:[
+      {id:"q11", gejala:"G04", text:"Saya begadang mengerjakan tugas, bermain gadget, atau media sosial hingga larut malam."},
+      {id:"q12", gejala:null, text:"Saya mengonsumsi kopi atau minuman berkafein di sore/malam hari."},
+      {id:"q13", gejala:null, text:"Saya merasa stres atau cemas memikirkan tugas dan ujian menjelang tidur."},
+      {id:"q14", gejala:null, text:"Saya menggunakan HP atau laptop tepat sebelum memejamkan mata."},
+      {id:"q15", gejala:null, text:"Saya tidur di lingkungan yang berisik, terang, atau tidak nyaman."}
+    ]
+  },
+  {
+    key:"dampak", title:"Dampak Fisik & Psikologis",
+    sub:"Efek kurang tidur terhadap tubuh, fokus, dan performa akademik.",
+    questions:[
+      {id:"q16", gejala:"G02", text:"Saya merasa mengantuk berat saat mengikuti perkuliahan."},
+      {id:"q17", gejala:null, text:"Konsentrasi saya menurun akibat kurang tidur."},
+      {id:"q18", gejala:null, text:"Saya merasa mudah lelah dan lesu sepanjang hari."},
+      {id:"q19", gejala:null, text:"Suasana hati saya mudah terganggu (mudah marah/murung) akibat kurang tidur."},
+      {id:"q20", gejala:null, text:"Kurang tidur memengaruhi produktivitas dan performa akademik saya."}
+    ]
+  }
+];
+const ALL_QUESTIONS = CATEGORIES.flatMap(c=>c.questions.map(q=>({...q,cat:c.key})));
+const LIKERT_LABELS = ["Tidak Pernah","Jarang","Kadang-kadang","Sering","Selalu"];
+const GEJALA_THRESHOLD = 4; // jawaban >=4 (Sering/Selalu) => gejala aktif
+
+/* =========================================================
+   3. STATE & RENDER
+   ========================================================= */
+let answers = {};
+let currentCat = 0;
+
+function renderTabs(){
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  CATEGORIES.forEach((c,i)=>{
+    const answeredInCat = c.questions.every(q=>answers[q.id]!==undefined);
+    const btn = document.createElement("button");
+    btn.className = "tab" + (i===currentCat?" active":"") + (answeredInCat?" done":"");
+    btn.innerHTML = `<span class="dot"></span> ${i+1}. ${c.title}`;
+    btn.onclick = ()=>{ currentCat=i; render(); };
+    tabs.appendChild(btn);
+  });
+}
+
+function renderQuestions(){
+  const cat = CATEGORIES[currentCat];
+  document.getElementById("catTitle").textContent = cat.title;
+  document.getElementById("catSub").textContent = cat.sub;
+  const list = document.getElementById("questionList");
+  list.innerHTML = "";
+  cat.questions.forEach((q,idx)=>{
+    const div = document.createElement("div");
+    div.className = "question";
+    const num = ALL_QUESTIONS.findIndex(x=>x.id===q.id)+1;
+    div.innerHTML = `
+      <div class="q-text"><span class="q-code">Q${String(num).padStart(2,"0")}</span>${q.text}</div>
+      <div class="likert" data-qid="${q.id}"></div>
+    `;
+    const likert = div.querySelector(".likert");
+    for(let v=1; v<=5; v++){
+      const b = document.createElement("button");
+      b.innerHTML = `<span class="num">${v}</span><span>${LIKERT_LABELS[v-1]}</span>`;
+      if(answers[q.id]===v) b.classList.add("selected");
+      b.onclick = ()=>{
+        answers[q.id]=v;
+        render();
+      };
+      likert.appendChild(b);
+    }
+    list.appendChild(div);
+  });
+}
+
+function renderProgress(){
+  const total = ALL_QUESTIONS.length;
+  const done = Object.keys(answers).length;
+  document.getElementById("progressFill").style.width = (done/total*100)+"%";
+  document.getElementById("progressCount").textContent = `${done} / ${total} terjawab`;
+}
+
+function renderNav(){
+  document.getElementById("prevBtn").disabled = currentCat===0;
+  const isLast = currentCat===CATEGORIES.length-1;
+  const nextBtn = document.getElementById("nextBtn");
+  const allAnswered = Object.keys(answers).length === ALL_QUESTIONS.length;
+  if(isLast){
+    nextBtn.textContent = "Lihat Diagnosa →";
+    nextBtn.disabled = !allAnswered;
+  } else {
+    nextBtn.textContent = "Kategori berikutnya →";
+    nextBtn.disabled = false;
+  }
+  const helper = document.getElementById("helperText");
+  if(isLast && !allAnswered){
+    const remaining = ALL_QUESTIONS.length - Object.keys(answers).length;
+    helper.textContent = `Masih ada ${remaining} pertanyaan yang belum dijawab.`;
+  } else {
+    helper.textContent = "";
+  }
+}
+
+function render(){
+  renderTabs();
+  renderQuestions();
+  renderProgress();
+  renderNav();
+}
+
+document.getElementById("prevBtn").onclick = ()=>{
+  if(currentCat>0){ currentCat--; render(); window.scrollTo({top:document.getElementById("quiz").offsetTop-20,behavior:"smooth"}); }
+};
+document.getElementById("nextBtn").onclick = ()=>{
+  const isLast = currentCat===CATEGORIES.length-1;
+  const allAnswered = Object.keys(answers).length === ALL_QUESTIONS.length;
+  if(isLast && allAnswered){
+    runDiagnosis();
+  } else if(!isLast){
+    currentCat++; render();
+    window.scrollTo({top:document.getElementById("quiz").offsetTop-20,behavior:"smooth"});
+  }
+};
+
+render();
+
+/* =========================================================
+   4. MESIN INFERENSI — Fuzzy Mamdani + Pencocokan Rule Gejala
+   ========================================================= */
+function runDiagnosis(){
+  // --- skor total (item terbalik: 6 - jawaban) ---
+  let skorTotal = 0;
+  ALL_QUESTIONS.forEach(q=>{ skorTotal += (6 - answers[q.id]); });
+
+  // --- gejala aktif ---
+  const gejalaAktif = {};
+  ALL_QUESTIONS.forEach(q=>{
+    if(q.gejala){ gejalaAktif[q.gejala] = answers[q.id] >= GEJALA_THRESHOLD; }
+  });
+  const activeList = Object.keys(gejalaAktif).filter(g=>gejalaAktif[g]);
+
+  // --- pencocokan basis aturan R1–R9 (prioritas: kondisi cocok terbanyak / paling parah dulu) ---
+  let matchedRule = null;
+  for(const r of RULES){
+    if(r.cond.length===0){
+      if(activeList.length===0){ matchedRule = r; break; }
+      continue;
+    }
+    const allActive = r.cond.every(g=>gejalaAktif[g]);
+    if(allActive){ matchedRule = r; break; }
+  }
+  let fallbackUsed = false;
+  if(!matchedRule){
+    // gejala aktif tapi tidak cocok kombinasi R1-R8 persis -> fallback proporsional
+    fallbackUsed = true;
+    matchedRule = activeList.length>=1
+      ? {id:"—", cond:activeList, diag: activeList.length>=3 ? "D03" : "D02"}
+      : {id:"R9", cond:[], diag:"D01"};
+  }
+  const ruleDiagnosa = matchedRule.diag;
+
+  // --- fuzzifikasi ---
+  const muBuruk = triMF(skorTotal, MF.Buruk.a, MF.Buruk.b, MF.Buruk.c);
+  const muSedang = triMF(skorTotal, MF.Sedang.a, MF.Sedang.b, MF.Sedang.c);
+  const muBaik = triMF(skorTotal, MF.Baik.a, MF.Baik.b, MF.Baik.c);
+
+  // --- agregasi Maximum + defuzzifikasi Centroid (integrasi numerik) ---
+  let numerator = 0, denominator = 0;
+  for(let x=20; x<=100; x+=0.5){
+    const agg = Math.max(
+      Math.min(muBuruk, triMF(x, MF.Buruk.a, MF.Buruk.b, MF.Buruk.c)),
+      Math.min(muSedang, triMF(x, MF.Sedang.a, MF.Sedang.b, MF.Sedang.c)),
+      Math.min(muBaik, triMF(x, MF.Baik.a, MF.Baik.b, MF.Baik.c))
+    );
+    numerator += x*agg;
+    denominator += agg;
+  }
+  const centroid = denominator>0 ? numerator/denominator : skorTotal;
+
+  // kategori skor crisp (Tabel Kategori Skor)
+  function kategoriSkor(s){
+    if(s<=60) return "D03";
+    if(s<=80) return "D02";
+    return "D01";
+  }
+  const fuzzyDiagnosa = kategoriSkor(centroid);
+
+  // --- diagnosa akhir: gabungkan rule-based (gejala) & fuzzy (skor) ---
+  // ambil yang lebih "parah" bila berbeda, karena kedua sisi basis pengetahuan sah
+  const severity = {D03:3, D02:2, D01:1};
+  const finalDiag = severity[ruleDiagnosa] >= severity[fuzzyDiagnosa] ? ruleDiagnosa : fuzzyDiagnosa;
+
+  showResult({
+    skorTotal, gejalaAktif, activeList, matchedRule, ruleDiagnosa, fallbackUsed,
+    muBuruk, muSedang, muBaik, centroid, fuzzyDiagnosa, finalDiag
+  });
+}
+
+/* =========================================================
+   5. RENDER HASIL
+   ========================================================= */
+const REKOMENDASI = {
+  D01:[
+    "Pertahankan jadwal tidur teratur yang sudah kamu jalani sekarang.",
+    "Jaga rutinitas ini walau tugas atau kegiatan organisasi sedang padat.",
+    "Tetap batasi screen time menjelang tidur agar kualitas ini bertahan."
+  ],
+  D02:[
+    "Tetapkan jam tidur dan bangun yang lebih konsisten, termasuk di akhir pekan.",
+    "Kurangi konsumsi kafein di sore/malam hari dan batasi penggunaan gadget sebelum tidur.",
+    "Kelola stres akademik dengan jeda istirahat singkat di sela tugas kuliah.",
+    "Pantau perkembangan pola tidurmu — jika gejala bertambah, pertimbangkan konsultasi ke konselor kampus."
+  ],
+  D03:[
+    "Perbaiki jadwal tidur secara bertahap dan konsisten — hindari begadang berulang.",
+    "Kurangi penggunaan gadget dan konsumsi kafein, terutama menjelang malam.",
+    "Terapkan teknik pengelolaan stres agar pikiran lebih tenang sebelum tidur.",
+    "Disarankan berkonsultasi ke tenaga kesehatan atau psikolog kampus karena indikasi gangguan tidur cukup kuat.",
+    "Hasil ini adalah diagnosa awal, bukan pengganti pemeriksaan medis profesional."
+  ]
+};
+
+function showResult(r){
+  document.getElementById("quiz").style.display = "none";
+  const result = document.getElementById("result");
+  result.style.display = "block";
+
+  const d = DIAGNOSA[r.finalDiag];
+  const traceRows = [
+    {tag:"Input Awal", val: r.activeList.length ? r.activeList.join(", ") : "tidak ada gejala aktif"},
+    {tag:"Skor Total (Likert)", val: `${r.skorTotal} / 100`},
+    {tag:"Rule Cocok", val: `${r.matchedRule.id}${r.fallbackUsed ? " (fallback proporsional)" : ""} → ${r.ruleDiagnosa}`},
+    {tag:"Fuzzifikasi", val: `Buruk=${r.muBuruk.toFixed(2)} · Sedang=${r.muSedang.toFixed(2)} · Baik=${r.muBaik.toFixed(2)}`},
+    {tag:"Defuzzifikasi (Centroid)", val: `${r.centroid.toFixed(1)} → ${r.fuzzyDiagnosa}`},
+    {tag:"Hasil Inferensi", val: `${r.finalDiag} — ${DIAGNOSA[r.finalDiag].label}`}
+  ];
+
+  const explanationText = {
+    D01:`Skor total kuesionermu ${r.skorTotal} dan tidak ada kombinasi gejala G01–G04 yang cukup untuk memicu rule gangguan tidur, sehingga sistem mengarah ke diagnosa kualitas tidur baik.`,
+    D02:`Skor total kuesionermu ${r.skorTotal} berada pada zona dengan derajat keanggotaan gabungan Buruk/Sedang, dan gejala aktif (${r.activeList.map(g=>g+" — "+GEJALA_INFO[g]).join("; ") || "sebagian kecil"}) cocok dengan rule ${r.matchedRule.id}, sehingga hasil akhirnya kualitas tidur sedang.`,
+    D03:`Skor total kuesionermu ${r.skorTotal} tergolong rendah dan kombinasi gejala aktif (${r.activeList.map(g=>g+" — "+GEJALA_INFO[g]).join("; ")}) memenuhi rule ${r.matchedRule.id}, sehingga sistem mengarah pada diagnosa kualitas tidur buruk.`
+  };
+
+  result.innerHTML = `
+    <div class="result-hero" style="--tint:${d.tint};--tint-bg:${d.tintBg};">
+      <div class="diag-badge" style="--tint:${d.tint};--tint-bg:${d.tintBg};">${r.finalDiag} · DIAGNOSA AKHIR</div>
+      <div class="diag-title" style="color:${d.tint}">${d.label}</div>
+      <div class="diag-desc">${explanationText[r.finalDiag]}</div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <div class="label">Skor Total</div>
+          <div class="value">${r.skorTotal}<small>/100</small></div>
+        </div>
+        <div class="stat">
+          <div class="label">Nilai Crisp (Centroid)</div>
+          <div class="value">${r.centroid.toFixed(1)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Rule Terpicu</div>
+          <div class="value mono" style="font-size:22px;">${r.matchedRule.id}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-head"><h3>Derajat Keanggotaan Fuzzy</h3><span>fuzzifikasi skor total</span></div>
+      <div class="mem-bar">
+        <div class="mem-top"><span class="name">Buruk</span><span class="val">${r.muBuruk.toFixed(2)}</span></div>
+        <div class="mem-track"><div class="mem-fill" style="width:${r.muBuruk*100}%;background:var(--buruk);"></div></div>
+      </div>
+      <div class="mem-bar">
+        <div class="mem-top"><span class="name">Sedang</span><span class="val">${r.muSedang.toFixed(2)}</span></div>
+        <div class="mem-track"><div class="mem-fill" style="width:${r.muSedang*100}%;background:var(--sedang);"></div></div>
+      </div>
+      <div class="mem-bar">
+        <div class="mem-top"><span class="name">Baik</span><span class="val">${r.muBaik.toFixed(2)}</span></div>
+        <div class="mem-track"><div class="mem-fill" style="width:${r.muBaik*100}%;background:var(--baik);"></div></div>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-head"><h3>Gejala Terdeteksi</h3><span>G01–G04</span></div>
+      <div class="chip-row">
+        ${Object.keys(GEJALA_INFO).map(g=>`<div class="chip ${r.gejalaAktif[g] ? "active":""}">${g} — ${GEJALA_INFO[g]}</div>`).join("")}
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-head"><h3>Working Memory (Jejak Inferensi)</h3><span>rule-based trace</span></div>
+      <div class="trace">
+        ${traceRows.map(row=>`<div class="row"><div class="tag">${row.tag}</div><div class="val">${row.val}</div></div>`).join("")}
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-head"><h3>Rekomendasi</h3><span>tindak lanjut</span></div>
+      <div class="reco">
+        <ul>${REKOMENDASI[r.finalDiag].map(t=>`<li>${t}</li>`).join("")}</ul>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn primary" id="resetBtn">↺ Ulangi Kuesioner</button>
+    </div>
+  `;
+
+  document.getElementById("resetBtn").onclick = resetAll;
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function resetAll(){
+  answers = {};
+  currentCat = 0;
+  document.getElementById("result").style.display = "none";
+  document.getElementById("result").innerHTML = "";
+  document.getElementById("quiz").style.display = "block";
+  render();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+</script>
+</body>
+</html>
